@@ -1,0 +1,28 @@
+{
+	"required": true,
+	"package": "com.vladik.visuals.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"minVersion": "0.8",
+	"mixins": [
+		"HeldItemRendererMixin",
+		"MinecraftClientAccessor"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	},
+
+	"client": [
+		"MixinOptimization",
+		"MixinCloudRenderer",
+		"MixinFogRendererOptimization",
+		"MixinBlockRenderLayers",
+		"MixinWeatherRendering",
+		"TitleScreenMixin",
+		"MixinInGameOverlayRenderer",
+		"ZoomMixin",
+		"MixinFogRendererSky"
+	]
+}

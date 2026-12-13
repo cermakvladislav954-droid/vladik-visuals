@@ -1,0 +1,191 @@
+name: Build & Release Launcher
+
+on:
+  push:
+    tags:
+      - 'launcher-v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., 1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            artifact_name: vladik-visuals-launcher-windows-x64
+            installer: true
+          - os: ubuntu-latest
+            artifact_name: vladik-visuals-launcher-linux-x64
+            installer: false
+          - os: macos-latest
+            artifact_name: vladik-visuals-launcher-macos-universal
+            installer: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: launcher/package-lock.json
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'windows-latest' && 'x86_64-pc-windows-msvc' || '' }}
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workdir: launcher/src-tauri
+
+      - name: Install system dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install system dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install webkitgtk
+
+      - name: Install frontend dependencies
+        working-directory: launcher
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: launcher
+        run: npm run build
+
+      - name: Build Tauri app
+        working-directory: launcher
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
+          TAURI_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
+        with:
+          tagName: launcher-v__VERSION__
+          releaseName: 'Vladik Visuals Launcher v__VERSION__'
+          releaseBody: |
+            ## Vladik Visuals Launcher v__VERSION__
+
+            ### Changes
+            - Neon UI with animations
+            - Alt manager synced with mod (alts.json)
+            - Auto-update via GitHub Releases
+            - Minecraft environment detection
+            - Custom Java path support
+            - Memory allocation configuration
+
+            ### Installation
+            - **Windows**: Run the `.exe` installer
+            - **Linux**: Download `.AppImage` or `.deb`
+            - **macOS**: Download `.dmg` or `.app.tar.gz`
+          args: --target ${{ matrix.os == 'windows-latest' && 'x86_64-pc-windows-msvc' || '' }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: |
+            launcher/src-tauri/target/**/bundle/**
+            launcher/src-tauri/target/**/release/vladik-visuals-launcher*
+          retention-days: 30
+
+  create-release:
+    name: Create GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/launcher-v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Prepare release assets
+        run: |
+          mkdir -p release-assets
+          cp artifacts/*/* release-assets/ 2>/dev/null || true
+          ls -la release-assets/
+
+      - name: Generate latest.json for Tauri Updater
+        run: |
+          VERSION=${GITHUB_REF_NAME#launcher-v}
+          cat > release-assets/latest.json << EOF
+          {
+            "version": "$VERSION",
+            "notes": "See GitHub release page for changelog",
+            "pub_date": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "platforms": {
+              "windows-x64": {
+                "signature": "",
+                "url": "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/vladik-visuals-launcher-windows-x64.msi"
+              },
+              "linux-x64": {
+                "signature": "",
+                "url": "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/vladik-visuals-launcher-linux-x64.AppImage"
+              },
+              "macos-universal": {
+                "signature": "",
+                "url": "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/vladik-visuals-launcher-macos-universal.dmg"
+              }
+            }
+          }
+          EOF
+          cat release-assets/latest.json
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: Vladik Visuals Launcher ${{ github.ref_name }}
+          body_path: RELEASE_NOTES.md
+          files: |
+            release-assets/*
+            release-assets/latest.json
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  update-scoop:
+    name: Update Scoop Manifest
+    needs: create-release
+    if: startsWith(github.ref, 'refs/tags/launcher-v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout scoop bucket
+        uses: actions/checkout@v4
+        with:
+          repository: yourusername/scoop-bucket
+          token: ${{ secrets.SCOOP_TOKEN }}
+          path: scoop-bucket
+
+      - name: Update manifest
+        run: |
+          VERSION=${GITHUB_REF_NAME#launcher-v}
+          cd scoop-bucket
+          # Update JSON manifest with new version and URLs
+          # This requires a scoop bucket repository
+        env:
+          SCOOP_TOKEN: ${{ secrets.SCOOP_TOKEN }}

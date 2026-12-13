@@ -1,0 +1,22 @@
+{
+	"schemaVersion": 1,
+	"id": "vladikvisuals",
+	"version": "${version}",
+	"name": "Vladik Visuals",
+	"description": "Client-side visual mod",
+	"authors": ["Vladik"],
+	"license": "All-Rights-Reserved",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["com.vladik.visuals.VladikVisuals"]
+	},
+	"mixins": [
+		"vladik-visuals.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.18.0",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

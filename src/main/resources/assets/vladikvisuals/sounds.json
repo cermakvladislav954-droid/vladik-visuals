@@ -1,0 +1,50 @@
+{
+  "hit.1": {
+    "sounds": [
+      {
+        "name": "vladikvisuals:hit/1",
+        "stream": false
+      }
+    ]
+  },
+  "hit.2": {
+    "sounds": [
+      {
+        "name": "vladikvisuals:hit/2",
+        "stream": false
+      }
+    ]
+  },
+  "hit.3": {
+    "sounds": [
+      {
+        "name": "vladikvisuals:hit/3",
+        "stream": false
+      }
+    ]
+  },
+  "hit.4": {
+    "sounds": [
+      {
+        "name": "vladikvisuals:hit/4",
+        "stream": false
+      }
+    ]
+  },
+  "hit.5": {
+    "sounds": [
+      {
+        "name": "vladikvisuals:hit/5",
+        "stream": false
+      }
+    ]
+  },
+  "startup.1": {
+    "sounds": [
+      {
+        "name": "vladikvisuals:startup/1",
+        "stream": false
+      }
+    ]
+  }
+}

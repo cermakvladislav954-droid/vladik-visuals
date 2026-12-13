@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg: #0a0a0f;
+    --card: #11111a;
+    --border: #1e1e2e;
+    --primary: #00ffc8;
+    --secondary: #ff006e;
+    --accent: #ffbe0b;
+    --purple: #bc8cff;
+    --text: #e8e8f0;
+    --muted: #6b6b7b;
+  }
+
+  * {
+    @apply border-neon-border;
+  }
+
+  html {
+    @apply scroll-smooth;
+  }
+
+  body {
+    @apply bg-neon-bg text-neon-text font-sans antialiased;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -20%, #00ffc810 0%, transparent 50%),
+      radial-gradient(ellipse 60% 40% at 100% 100%, #ff006e10 0%, transparent 50%),
+      radial-gradient(ellipse 50% 30% at 0% 100%, #bc8cff10 0%, transparent 50%),
+      #0a0a0f;
+    min-height: 100vh;
+  }
+
+  ::selection {
+    @apply bg-neon-primary/30 text-neon-text;
+  }
+
+  ::-webkit-scrollbar {
+    @apply w-2 h-2;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-neon-bg;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-neon-border rounded-full hover:bg-neon-primary/50 transition-colors;
+  }
+}
+
+@layer components {
+  .neon-card {
+    @apply bg-neon-card/80 backdrop-blur-xl border border-neon-border/50 rounded-2xl;
+    box-shadow:
+      0 0 20px -5px #00000080,
+      inset 0 1px 0 #ffffff0d,
+      0 0 0 1px #ffffff05;
+  }
+
+  .neon-glow {
+    @apply relative;
+  }
+  .neon-glow::before {
+    content: '';
+    @apply absolute -inset-1 bg-gradient-to-r from-neon-primary via-neon-secondary to-neon-purple opacity-0 blur-2xl transition-opacity duration-500 rounded-2xl;
+    z-index: -1;
+  }
+  .neon-glow:hover::before {
+    @apply opacity-50;
+  }
+
+  .btn-neon {
+    @apply relative px-6 py-3 rounded-xl font-mono font-medium text-sm uppercase tracking-wider
+           bg-neon-card border border-neon-border/50 text-neon-text
+           hover:border-neon-primary/50 hover:bg-neon-primary/10
+           active:scale-[0.98] transition-all duration-200
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neon-primary/50;
+  }
+  .btn-neon-primary {
+    @apply btn-neon bg-neon-primary/10 border-neon-primary/30 text-neon-primary
+           hover:bg-neon-primary/20 hover:border-neon-primary/60 hover:shadow-[0_0_20px_#00ffc840];
+  }
+  .btn-neon-danger {
+    @apply btn-neon bg-neon-secondary/10 border-neon-secondary/30 text-neon-secondary
+           hover:bg-neon-secondary/20 hover:border-neon-secondary/60 hover:shadow-[0_0_20px_#ff006e40];
+  }
+
+  .input-neon {
+    @apply w-full px-4 py-3 rounded-xl bg-neon-bg border border-neon-border/50 text-neon-text
+           placeholder:text-neon-muted font-mono text-sm
+           focus:border-neon-primary/50 focus:ring-2 focus:ring-neon-primary/20 focus:outline-none
+           transition-all duration-200;
+  }
+
+  .tab-btn {
+    @apply px-4 py-2 rounded-lg font-mono text-sm uppercase tracking-wider
+           text-neon-muted hover:text-neon-text
+           hover:bg-neon-primary/10 transition-all duration-200;
+  }
+  .tab-btn-active {
+    @apply text-neon-primary bg-neon-primary/10 border-b-2 border-neon-primary;
+  }
+
+  .alt-item {
+    @apply neon-card p-4 flex items-center justify-between gap-4
+           hover:border-neon-primary/30 transition-all duration-200;
+  }
+
+  .version-badge {
+    @apply px-3 py-1 rounded-full text-xs font-mono bg-neon-primary/10 text-neon-primary border border-neon-primary/20;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-gradient-to-r from-neon-primary via-neon-purple to-neon-secondary bg-clip-text text-transparent;
+  }
+
+  .animate-scanline::after {
+    content: '';
+    @apply absolute inset-0 pointer-events-none opacity-10;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      #00000040 2px,
+      #00000040 4px
+    );
+    animation: scanline 8s linear infinite;
+  }
+
+  .glass {
+    @apply bg-white/5 backdrop-blur-2xl border border-white/10;
+  }
+}

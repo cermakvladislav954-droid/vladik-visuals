@@ -1,0 +1,31 @@
+[package]
+name = "vladik-visuals-launcher"
+version = "1.0.0"
+description = "Neon launcher for Vladik Visuals Minecraft mod"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [
+  "macros",
+  "updater",
+  "fs",
+  "shell",
+  "dialog",
+  "process"
+] }
+tauri-plugin-updater = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-shell = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-process = "2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1", features = ["full"] }
+dirs = "5.0"
+reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+winreg = { version = "0.11", target_family = "windows" }
+walkdir = "2"
