@@ -23,13 +23,14 @@ jobs:
     name: Build ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
             artifact_name: vladik-visuals-launcher-windows-x64
           - os: ubuntu-latest
             artifact_name: vladik-visuals-launcher-linux-x64
-          - os: macos-latest
+          - os: macos-13
             artifact_name: vladik-visuals-launcher-macos-universal
 
     steps:
@@ -42,6 +43,7 @@ jobs:
           node-version: '22'
           cache: 'npm'
           cache-dependency-path: launcher/package-lock.json
+          registry-url: 'https://registry.npmjs.org'
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
