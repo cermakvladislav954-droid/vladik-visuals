@@ -48,8 +48,7 @@
       "nsis": {
         "installerIcon": "icons/icon.ico",
         "installMode": "perUser",
-        "languages": ["English"],
-        "licenseFile": "LICENSE"
+        "languages": ["English"]
       }
     },
     "macOS": {
