@@ -33,6 +33,12 @@ jobs:
         uses: actions/checkout@v4.2.2
         with:
           fetch-depth: 0
+          clean: true
+
+      - name: Debug - show git info
+        run: |
+          git log --oneline -3
+          git show HEAD:launcher/src-tauri/tauri.conf.json | grep -A 5 '"languages"'
 
       - name: Setup Node.js
         uses: actions/setup-node@v4.1.0
@@ -52,6 +58,7 @@ jobs:
         with:
           workspaces: launcher/src-tauri
           cache-on-failure: true
+          save-if: runner.os != 'Windows'
 
       - name: Install frontend dependencies
         working-directory: launcher
