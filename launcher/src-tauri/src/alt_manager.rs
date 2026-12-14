@@ -16,6 +16,7 @@ impl Default for AltsFile {
     }
 }
 
+#[derive(Clone)]
 pub struct AltManager {
     config_dir: PathBuf,
     file_path: PathBuf,

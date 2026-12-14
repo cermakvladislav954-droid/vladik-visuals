@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 use std::sync::Mutex;
 use tauri::{Manager, State, WindowEvent};
@@ -16,6 +16,7 @@ use alt_manager::AltManager;
 use config::LauncherConfig;
 use minecraft::MinecraftEnvironment;
 
+#[derive(Clone)]
 struct AppState {
     config: Mutex<LauncherConfig>,
     alt_manager: Mutex<AltManager>,
@@ -139,7 +140,7 @@ async fn install_update(app: tauri::AppHandle) -> Result<bool, String> {
     let update = updater.check().await.map_err(|e| e.to_string())?;
 
     if let Some(update) = update {
-        update.download_and_install(|_| {}, || {}).await.map_err(|e| e.to_string())?;
+        update.download_and_install(|_chunk, _total| {}, || {}).await.map_err(|e| e.to_string())?;
         Ok(true)
     } else {
         Ok(false)
@@ -149,7 +150,8 @@ async fn install_update(app: tauri::AppHandle) -> Result<bool, String> {
 #[tauri::command]
 async fn restart_app(app: tauri::AppHandle) -> Result<(), String> {
     app.restart();
-    Ok(())
+    // app.restart() returns ! (never returns), so this line is unreachable
+    // Ok(()) is intentionally omitted
 }
 
 // ===== Alts Management Commands =====
@@ -225,26 +227,30 @@ async fn reset_settings(state: State<'_, AppState>) -> Result<(), String> {
 #[tauri::command]
 async fn select_java_path(app: tauri::AppHandle) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
-    let path = app.dialog()
-        .file()
-        .add_filter("Java Executable", &["exe"])
-        .set_title("Оберіть java.exe")
-        .pick_file()
-        .await
-        .map_err(|e| e.to_string())?;
-    Ok(path.map(|p| p.to_string()))
+    let path = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .add_filter("Java Executable", &["exe"])
+            .set_title("Оберіть java.exe")
+            .blocking_pick_file()
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    Ok(path.map(|p| p.into_path().ok()).flatten().map(|p| p.to_string_lossy().to_string()))
 }
 
 #[tauri::command]
 async fn select_minecraft_dir(app: tauri::AppHandle) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
-    let path = app.dialog()
-        .file()
-        .set_title("Оберіть папку .minecraft")
-        .pick_folder()
-        .await
-        .map_err(|e| e.to_string())?;
-    Ok(path.map(|p| p.to_string()))
+    let path = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_title("Оберіть папку .minecraft")
+            .blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    Ok(path.map(|p| p.into_path().ok()).flatten().map(|p| p.to_string_lossy().to_string()))
 }
 
 #[tauri::command]
@@ -265,8 +271,7 @@ async fn test_java_version(path: String) -> Result<String, String> {
 }
 
 #[tauri::command]
-async fn clear_cache(state: State<'_, AppState>) -> Result<(), String> {
-    let config = state.config.lock().map_err(|e| e.to_string())?;
+async fn clear_cache(_state: State<'_, AppState>) -> Result<(), String> {
     let cache_dir = dirs::cache_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("vladik-visuals-launcher");
@@ -281,17 +286,21 @@ async fn clear_cache(state: State<'_, AppState>) -> Result<(), String> {
 
 #[tauri::command]
 async fn check_minecraft_environment(state: State<'_, AppState>) -> Result<MinecraftEnvironment, String> {
-    let config = state.config.lock().map_err(|e| e.to_string())?;
+    let config = {
+        let guard = state.config.lock().map_err(|e| e.to_string())?;
+        guard.clone()
+    };
     let env = MinecraftEnvironment::detect(&config).await;
     Ok(env)
 }
 
 #[tauri::command]
 async fn launch_minecraft(state: State<'_, AppState>, memory: u64) -> Result<(), String> {
-    let config = state.config.lock().map_err(|e| e.to_string())?;
-    let alt_manager = state.alt_manager.lock().map_err(|e| e.to_string())?;
-
-    let active_alt = alt_manager.get_active();
+    let (config, active_alt) = {
+        let config_guard = state.config.lock().map_err(|e| e.to_string())?;
+        let alt_guard = state.alt_manager.lock().map_err(|e| e.to_string())?;
+        (config_guard.clone(), alt_guard.get_active())
+    };
     minecraft::launch(&config, memory, active_alt.as_deref()).await
         .map_err(|e| e.to_string())?;
     Ok(())
@@ -299,7 +308,10 @@ async fn launch_minecraft(state: State<'_, AppState>, memory: u64) -> Result<(),
 
 #[tauri::command]
 async fn launch_vanilla(state: State<'_, AppState>) -> Result<(), String> {
-    let config = state.config.lock().map_err(|e| e.to_string())?;
+    let config = {
+        let guard = state.config.lock().map_err(|e| e.to_string())?;
+        guard.clone()
+    };
     minecraft::launch_vanilla(&config).await
         .map_err(|e| e.to_string())?;
     Ok(())
@@ -310,7 +322,7 @@ async fn open_minecraft_dir(state: State<'_, AppState>) -> Result<(), String> {
     let config = state.config.lock().map_err(|e| e.to_string())?;
     let dir = config.get_minecraft_dir();
     if dir.exists() {
-        tauri_plugin_shell::process::Command::new("explorer")
+        std::process::Command::new("explorer")
             .arg(&dir)
             .spawn()
             .map_err(|e| e.to_string())?;
@@ -325,7 +337,7 @@ async fn open_mods_folder(state: State<'_, AppState>) -> Result<(), String> {
     if !mods_dir.exists() {
         std::fs::create_dir_all(&mods_dir).map_err(|e| e.to_string())?;
     }
-    tauri_plugin_shell::process::Command::new("explorer")
+    std::process::Command::new("explorer")
         .arg(&mods_dir)
         .spawn()
         .map_err(|e| e.to_string())?;
