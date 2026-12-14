@@ -80,6 +80,7 @@ jobs:
           TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
           TAURI_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
         with:
+          projectPath: ./
           tagName: launcher-v__VERSION__
           releaseName: 'Vladik Visuals Launcher v__VERSION__'
           releaseBody: |
