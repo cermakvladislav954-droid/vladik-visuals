@@ -70,10 +70,12 @@ jobs:
 
       - name: Verify tauri.conf.json
         working-directory: launcher
+        shell: bash
         run: cat src-tauri/tauri.conf.json | grep -A 3 '"languages"'
 
       - name: Clear Tauri cache
         working-directory: launcher
+        shell: bash
         run: |
           rm -rf src-tauri/target
           rm -rf node_modules/.cache
