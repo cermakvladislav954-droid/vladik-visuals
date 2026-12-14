@@ -1,6 +1,6 @@
 {
   "name": "vladik-visuals-launcher",
-  "version": "1.0.10",
+  "version": "1.0.24",
   "description": "Neon launcher for Vladik Visuals mod with auto-update",
   "type": "module",
   "scripts": {
@@ -13,8 +13,10 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-fs": "^2",
     "@tauri-apps/plugin-opener": "^2",
+    "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-shell": "^2",
     "@tauri-apps/plugin-updater": "^2",
     "lucide-react": "^0.441.0",
@@ -28,6 +30,7 @@
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.47",
+    "sharp": "^0.35.6",
     "tailwindcss": "^3.4.10",
     "typescript": "^5.5.3",
     "vite": "^5.4.2"

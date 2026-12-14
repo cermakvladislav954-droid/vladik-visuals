@@ -67,8 +67,8 @@ jobs:
           npm run tauri build -- --target x86_64-pc-windows-msvc --verbose
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
-          TAURI_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           RUST_BACKTRACE: 1
 
       - name: Upload artifacts
@@ -100,6 +100,14 @@ jobs:
       - name: Generate latest.json for Tauri Updater
         run: |
           VERSION=${GITHUB_REF_NAME#launcher-v}
+          # Find the actual MSI file
+          MSI_FILE=$(find release-assets -name "*.msi" -type f | head -1 | xargs -r basename)
+          if [ -z "$MSI_FILE" ]; then
+            echo "ERROR: No MSI file found in release-assets"
+            ls -la release-assets/
+            exit 1
+          fi
+          echo "Found MSI: $MSI_FILE"
           cat > release-assets/latest.json << EOF
           {
             "version": "$VERSION",
@@ -108,7 +116,7 @@ jobs:
             "platforms": {
               "windows-x64": {
                 "signature": "",
-                "url": "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/vladik-visuals-launcher-windows-x64.msi"
+                "url": "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/$MSI_FILE"
               }
             }
           }
