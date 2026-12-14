@@ -1,6 +1,6 @@
 [package]
 name = "vladik-visuals-launcher"
-version = "1.0.25"
+version = "1.0.26"
 description = "Neon launcher for Vladik Visuals Minecraft mod"
 edition = "2021"
 
@@ -20,6 +20,6 @@ tokio = { version = "1", features = ["full"] }
 dirs = "5.0"
 reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
 uuid = { version = "1", features = ["v4", "serde"] }
-md5 = "0.7"
+md-5 = "0.10"
 winreg = { version = "0.11", target_family = "windows" }
 walkdir = "2"
