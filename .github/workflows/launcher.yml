@@ -72,6 +72,13 @@ jobs:
         working-directory: launcher
         run: cat src-tauri/tauri.conf.json | grep -A 3 '"languages"'
 
+      - name: Clear Tauri cache
+        working-directory: launcher
+        run: |
+          rm -rf src-tauri/target
+          rm -rf node_modules/.cache
+          npm cache clean --force
+
       - name: Build Tauri app (Windows)
         working-directory: launcher
         run: |
