@@ -4,7 +4,13 @@
 # against bad commits.
 
 name: build
-on: [pull_request, push]
+on:
+  push:
+    branches: [main]
+    tags-ignore:
+      - 'launcher-v*'
+  pull_request:
+    branches: [main]
 
 jobs:
   build:
