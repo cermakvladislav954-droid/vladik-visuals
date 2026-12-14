@@ -53,13 +53,6 @@ jobs:
         with:
           targets: ${{ matrix.os == 'windows-latest' && 'x86_64-pc-windows-msvc' || '' }}
 
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: launcher/src-tauri
-          cache-on-failure: true
-          save-if: runner.os != 'Windows'
-
       - name: Install frontend dependencies
         working-directory: launcher
         run: npm ci
@@ -68,18 +61,20 @@ jobs:
         working-directory: launcher
         run: npm run build
 
-      - name: Verify tauri.conf.json
-        working-directory: launcher
-        shell: bash
-        run: cat src-tauri/tauri.conf.json | grep -A 3 '"languages"'
-
-      - name: Clear Tauri cache
+      - name: Clear ALL caches
         working-directory: launcher
         shell: bash
         run: |
           rm -rf src-tauri/target
+          rm -rf ~/.cargo/registry/cache
+          rm -rf ~/.cargo/git/checkouts
           rm -rf node_modules/.cache
           npm cache clean --force
+
+      - name: Verify tauri.conf.json
+        working-directory: launcher
+        shell: bash
+        run: cat src-tauri/tauri.conf.json | grep -A 3 '"languages"'
 
       - name: Build Tauri app (Windows)
         working-directory: launcher
