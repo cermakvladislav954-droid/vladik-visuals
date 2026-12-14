@@ -138,7 +138,7 @@ impl AltManager {
 
         let mut hasher = Md5::new();
         hasher.update(format!("OfflinePlayer:{}", name).as_bytes());
-        let mut bytes = hasher.finalize().into();
+        let mut bytes: [u8; 16] = hasher.finalize().into();
 
         // Set version 3 (0011) in bits 4-7 of byte 6
         bytes[6] = (bytes[6] & 0x0f) | 0x30;
