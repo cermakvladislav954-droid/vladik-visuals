@@ -72,33 +72,35 @@ jobs:
         working-directory: launcher
         run: npm run build
 
-      - name: Build Tauri app
-        uses: tauri-apps/tauri-action@v0
+      - name: Build Tauri app (Windows)
+        if: runner.os == 'Windows'
         working-directory: launcher
+        run: |
+          npm run tauri build -- --target x86_64-pc-windows-msvc
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
           TAURI_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
-        with:
-          projectPath: ./
-          tagName: launcher-v__VERSION__
-          releaseName: 'Vladik Visuals Launcher v__VERSION__'
-          releaseBody: |
-            ## Vladik Visuals Launcher v__VERSION__
 
-            ### Changes
-            - Neon UI with animations
-            - Alt manager synced with mod (alts.json)
-            - Auto-update via GitHub Releases
-            - Minecraft environment detection
-            - Custom Java path support
-            - Memory allocation configuration
+      - name: Build Tauri app (Linux)
+        if: runner.os == 'Linux'
+        working-directory: launcher
+        run: |
+          npm run tauri build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
+          TAURI_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
 
-            ### Installation
-            - **Windows**: Run the `.msi` installer
-            - **Linux**: Download `.AppImage` or `.deb`
-            - **macOS**: Download `.dmg` or `.app.tar.gz`
-          args: --target ${{ matrix.os == 'windows-latest' && 'x86_64-pc-windows-msvc' || '' }}
+      - name: Build Tauri app (macOS)
+        if: runner.os == 'macOS'
+        working-directory: launcher
+        run: |
+          npm run tauri build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_PRIVATE_KEY: ${{ secrets.TAURI_PRIVATE_KEY }}
+          TAURI_KEY_PASSWORD: ${{ secrets.TAURI_KEY_PASSWORD }}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
