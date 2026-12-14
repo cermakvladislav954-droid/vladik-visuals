@@ -39,7 +39,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: launcher/package-lock.json
 
@@ -51,7 +51,7 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
-          workdir: launcher/src-tauri
+          workspaces: launcher/src-tauri
 
       - name: Install system dependencies (Linux)
         if: runner.os == 'Linux'

@@ -48,7 +48,7 @@
       "nsis": {
         "installerIcon": "icons/icon.ico",
         "installMode": "perUser",
-        "languages": ["Ukrainian", "English"],
+        "languages": ["English"],
         "licenseFile": "LICENSE"
       }
     },
