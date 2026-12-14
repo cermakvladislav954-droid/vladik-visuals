@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { checkUpdate, installUpdate } from '@tauri-apps/plugin-updater';
+import { check, Update } from '@tauri-apps/plugin-updater';
 import { open } from '@tauri-apps/plugin-shell';
 import { Tabs, TabList, TabTrigger, TabContent } from '@/components/ui/Tabs';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
 import { AltManager } from '@/components/AltManager';
 import { Settings } from '@/components/Settings';
 import { LaunchButton } from '@/components/LaunchButton';
@@ -16,8 +15,6 @@ import {
   Settings as SettingsIcon,
   Github,
   ExternalLink,
-  CheckCircle,
-  AlertCircle,
   Loader2
 } from 'lucide-react';
 
@@ -33,6 +30,7 @@ function App() {
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo>({ available: false });
   const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [installingUpdate, setInstallingUpdate] = useState(false);
+  const [pendingUpdate, setPendingUpdate] = useState<Update | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -52,8 +50,9 @@ function App() {
   const checkForUpdates = async () => {
     setCheckingUpdate(true);
     try {
-      const update = await checkUpdate();
-      if (update?.available) {
+      const update = await check();
+      if (update) {
+        setPendingUpdate(update);
         setUpdateInfo({
           available: true,
           version: update.version,
@@ -67,6 +66,7 @@ function App() {
         });
       } else {
         setUpdateInfo({ available: false });
+        setPendingUpdate(null);
       }
     } catch (e) {
       console.error('Update check failed:', e);
@@ -76,17 +76,15 @@ function App() {
   };
 
   const handleInstallUpdate = async () => {
+    if (!pendingUpdate) return;
     setInstallingUpdate(true);
     try {
-      const installed = await installUpdate();
-      if (installed) {
-        toast({
-          title: 'Оновлення встановлено',
-          description: 'Лаунчер перезапуститься через кілька секунд',
-          variant: 'success',
-        });
-        setTimeout(() => invoke('restart_app'), 2000);
-      }
+      await pendingUpdate.downloadAndInstall();
+      toast({
+        title: 'Оновлення встановлено',
+        description: 'Лаунчер перезапуститься через кілька секунд',
+        variant: 'success',
+      });
     } catch (e) {
       toast({
         title: 'Помилка оновлення',

@@ -3,7 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
-import { Plus, Trash2, Check, User, Edit2, Copy } from 'lucide-react';
+import { Plus, Trash2, Check, User, Edit2, Copy, X } from 'lucide-react';
 
 interface Alt {
   name: string;
@@ -228,7 +228,8 @@ export function AltManager({ onNickChange }: { onNickChange?: () => void }) {
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
-                </div              </div>
+                </div>
+              </div>
             ))
           )}
         </div>

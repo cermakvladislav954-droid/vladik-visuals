@@ -8,14 +8,7 @@ edition = "2021"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [
-  "macros",
-  "updater",
-  "fs",
-  "shell",
-  "dialog",
-  "process"
-] }
+tauri = { version = "2", features = ["default"] }
 tauri-plugin-updater = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-shell = "2"

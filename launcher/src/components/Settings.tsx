@@ -5,15 +5,44 @@ import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import {
   Cpu,
-  MemoryStick,
   FolderOpen,
-  Globe,
-  Bell,
   Shield,
   Palette,
   Save,
   Loader2
 } from 'lucide-react';
+
+function ToggleSetting({ label, description, value, onChange }: {
+  label: string;
+  description: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <label className="flex items-start gap-4 cursor-pointer group">
+      <div className="relative">
+        <input
+          type="checkbox"
+          checked={value}
+          onChange={e => onChange(e.target.checked)}
+          className="sr-only peer"
+        />
+        <div className="w-11 h-6 rounded-full border-2 transition-all duration-200
+          peer-checked:bg-neon-primary peer-checked:border-neon-primary
+          peer-focus-visible:ring-2 peer-focus-visible:ring-neon-primary/50
+          bg-neon-bg border-neon-border/50">
+          <div className="w-5 h-5 rounded-full bg-white transition-transform duration-200
+            peer-checked:translate-x-5
+            shadow-lg" />
+        </div>
+      </div>
+      <div className="flex-1 mt-1">
+        <p className="font-medium text-neon-text">{label}</p>
+        <p className="text-xs text-neon-muted mt-0.5">{description}</p>
+      </div>
+    </label>
+  );
+}
 
 interface SettingsData {
   javaPath: string;
@@ -144,7 +173,7 @@ export function Settings() {
       id: 'minecraft',
       title: 'Minecraft',
       icon: FolderOpen,
-      description: 'Папка гри та виділення пам'яті',
+      description: "Папка гри та виділення пам'яті",
       render: () => (
         <div className="space-y-4">
           <Input
@@ -308,37 +337,5 @@ export function Settings() {
         </div>
       </section>
     </div>
-  );
-}
-
-function ToggleSetting({ label, description, value, onChange }: {
-  label: string;
-  description: string;
-  value: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <label className="flex items-start gap-4 cursor-pointer group">
-      <div className="relative">
-        <input
-          type="checkbox"
-          checked={value}
-          onChange={e => onChange(e.target.checked)}
-          className="sr-only peer"
-        />
-        <div className="w-11 h-6 rounded-full border-2 transition-all duration-200
-          peer-checked:bg-neon-primary peer-checked:border-neon-primary
-          peer-focus-visible:ring-2 peer-focus-visible:ring-neon-primary/50
-          bg-neon-bg border-neon-border/50">
-          <div className="w-5 h-5 rounded-full bg-white transition-transform duration-200
-            peer-checked:translate-x-5
-            shadow-lg" />
-        </div>
-      </div>
-      <div className="flex-1 mt-1">
-        <p className="font-medium text-neon-text">{label}</p>
-        <p className="text-xs text-neon-muted mt-0.5">{description}</p>
-      </div>
-    </label>
   );
 }

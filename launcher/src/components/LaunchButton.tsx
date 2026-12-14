@@ -211,6 +211,7 @@ function StatusCard({ icon: Icon, title, value, status, description }: {
     warning: AlertTriangle,
     error: AlertTriangle,
   };
+  const StatusIcon = icons[status];
 
   return (
     <div className={`neon-card p-5 ${colors[status]} border`}>
@@ -223,7 +224,7 @@ function StatusCard({ icon: Icon, title, value, status, description }: {
           <p className="font-mono text-lg font-semibold mt-1">{value}</p>
           <p className="text-xs mt-1 opacity-80">{description}</p>
         </div>
-        <icons[status] className="w-5 h-5 mt-1 flex-shrink-0" />
+        <StatusIcon className="w-5 h-5 mt-1 flex-shrink-0" />
       </div>
     </div>
   );
