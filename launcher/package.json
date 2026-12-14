@@ -1,6 +1,6 @@
 {
   "name": "vladik-visuals-launcher",
-  "version": "1.0.24",
+  "version": "1.0.25",
   "description": "Neon launcher for Vladik Visuals mod with auto-update",
   "type": "module",
   "scripts": {

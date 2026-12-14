@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::fs;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -134,14 +134,17 @@ impl AltManager {
 
     /// Generate offline UUID for a nickname (same as Minecraft does)
     pub fn offline_uuid(name: &str) -> Uuid {
-        use std::collections::hash_map::DefaultHasher;
-        use std::hash::{Hash, Hasher};
+        use md5::{Digest, Md5};
 
-        let mut hasher = DefaultHasher::new();
-        format!("OfflinePlayer:{}", name).hash(&mut hasher);
-        let hash = hasher.finish();
+        let mut hasher = Md5::new();
+        hasher.update(format!("OfflinePlayer:{}", name).as_bytes());
+        let mut bytes = hasher.finalize().into();
 
-        // Convert to UUID v3 format (name-based)
-        Uuid::new_v4() // Simplified - in reality should use proper name-based UUID
+        // Set version 3 (0011) in bits 4-7 of byte 6
+        bytes[6] = (bytes[6] & 0x0f) | 0x30;
+        // Set variant 1 (10xx) in bits 6-7 of byte 8
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+        Uuid::from_bytes(bytes)
     }
 }

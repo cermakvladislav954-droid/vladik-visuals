@@ -57,7 +57,10 @@ impl MinecraftEnvironment {
             return (false, None);
         }
 
-        let entries = fs::read_dir(&mods_dir).ok()?;
+        let entries = match fs::read_dir(&mods_dir) {
+            Ok(e) => e,
+            Err(_) => return (false, None),
+        };
         for entry in entries.flatten() {
             let path = entry.path();
             if path.extension().and_then(|s| s.to_str()) == Some("jar") {
@@ -218,21 +221,24 @@ async fn build_classpath(mc_dir: &Path, mod_jar: &Path) -> Result<String, String
 }
 
 fn generate_offline_uuid(username: &str) -> String {
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
+    use md5::{Digest, Md5};
 
-    let mut hasher = DefaultHasher::new();
-    format!("OfflinePlayer:{}", username).hash(&mut hasher);
-    let hash = hasher.finish();
+    // Minecraft offline UUID: MD5("OfflinePlayer:" + name) with version=3 and variant=1
+    let mut hasher = Md5::new();
+    hasher.update(format!("OfflinePlayer:{}", username).as_bytes());
+    let mut bytes = hasher.finalize().into();
 
-    // Format as UUID v3 (name-based)
-    let bytes = hash.to_be_bytes();
+    // Set version 3 (0011) in bits 4-7 of byte 6
+    bytes[6] = (bytes[6] & 0x0f) | 0x30;
+    // Set variant 1 (10xx) in bits 6-7 of byte 8
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
     format!(
-        "{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-3{:02x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
+        "{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
         bytes[0], bytes[1], bytes[2], bytes[3],
         bytes[4], bytes[5],
-        bytes[6] & 0x0f,
-        bytes[7] & 0x3f | 0x80,
-        0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        bytes[6], bytes[7],
+        bytes[8], bytes[9],
+        bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]
     )
 }
