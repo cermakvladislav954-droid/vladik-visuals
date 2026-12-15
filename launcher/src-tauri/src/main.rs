@@ -16,7 +16,6 @@ use alt_manager::AltManager;
 use config::LauncherConfig;
 use minecraft::MinecraftEnvironment;
 
-#[derive(Clone)]
 struct AppState {
     config: Mutex<LauncherConfig>,
     alt_manager: Mutex<AltManager>,
@@ -62,9 +61,11 @@ fn main() {
         })
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
-                let config = window.state::<AppState>();
-                if let Ok(cfg) = config.config.lock() {
-                    cfg.save().ok();
+                let state = window.state::<AppState>();
+                let close_to_tray = state.config.lock().map(|c| c.close_on_launch).unwrap_or(false);
+                if close_to_tray {
+                    api.prevent_close();
+                    window.hide().ok();
                 }
             }
         })
@@ -227,7 +228,7 @@ async fn reset_settings(state: State<'_, AppState>) -> Result<(), String> {
 #[tauri::command]
 async fn select_java_path(app: tauri::AppHandle) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
-    let path = tauri::async_runtime::spawn_blocking(move || {
+    let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
             .add_filter("Java Executable", &["exe"])
@@ -235,22 +236,26 @@ async fn select_java_path(app: tauri::AppHandle) -> Result<Option<String>, Strin
             .blocking_pick_file()
     })
     .await
-    .map_err(|e| e.to_string())??;
-    Ok(path.map(|p| p.into_path().ok()).flatten().map(|p| p.to_string_lossy().to_string()))
+    .map_err(|e| e.to_string())?;
+    Ok(picked
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.to_string_lossy().to_string()))
 }
 
 #[tauri::command]
 async fn select_minecraft_dir(app: tauri::AppHandle) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
-    let path = tauri::async_runtime::spawn_blocking(move || {
+    let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
             .set_title("Оберіть папку .minecraft")
             .blocking_pick_folder()
     })
     .await
-    .map_err(|e| e.to_string())??;
-    Ok(path.map(|p| p.into_path().ok()).flatten().map(|p| p.to_string_lossy().to_string()))
+    .map_err(|e| e.to_string())?;
+    Ok(picked
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.to_string_lossy().to_string()))
 }
 
 #[tauri::command]
