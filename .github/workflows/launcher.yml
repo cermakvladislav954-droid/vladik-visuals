@@ -175,7 +175,6 @@ jobs:
             - **Windows**: Run the `.msi` installer
           files: |
             release-assets/*
-            release-assets/latest.json
           draft: false
           prerelease: false
         env:
