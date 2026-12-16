@@ -71,13 +71,22 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           RUST_BACKTRACE: 1
 
+      - name: Diagnose bundle output
+        working-directory: launcher
+        shell: bash
+        run: |
+          find src-tauri/target -path "*bundle*" -type f \( -name "*.msi" -o -name "*.exe" -o -name "*.sig" \)
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
           path: |
-            launcher/src-tauri/target/**/bundle/**
-            launcher/src-tauri/target/**/release/vladik-visuals-launcher*
+            launcher/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.msi
+            launcher/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi/*.sig
+            launcher/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+            launcher/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*.sig
+          if-no-files-found: error
           retention-days: 30
 
   create-release:
@@ -95,8 +104,10 @@ jobs:
         run: |
           mkdir -p release-assets
           # Download artifact puts each artifact in its own subdirectory
-          # Copy all files recursively from all subdirectories
-          find artifacts -type f -name "*.msi" -o -name "*-setup.exe" -o -name "*.sig" | while read file; do
+          # List all downloaded artifacts for debugging
+          ls -laR artifacts
+          # Copy all files recursively from all subdirectories with proper find syntax
+          find artifacts -type f \( -name "*.msi" -o -name "*-setup.exe" -o -name "*.sig" \) | while read file; do
             cp "$file" release-assets/
           done
           ls -la release-assets/

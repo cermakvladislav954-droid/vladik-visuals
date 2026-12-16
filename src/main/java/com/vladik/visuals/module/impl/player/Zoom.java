@@ -280,7 +280,7 @@ public class Zoom extends Module {
     }
 
     @Override
-    public void onRender2D(DrawContext context) {
+    public void onRender2D(DrawContext context)  {
         float barsPercent = ZoomState.currentBarsPercent;
         if (barsPercent > 0.001f && mc.getWindow() != null) {
             int width = mc.getWindow().getScaledWidth();
