@@ -1,6 +1,6 @@
 [package]
 name = "vladik-visuals-launcher"
-version = "1.0.32"
+version = "1.0.33"
 description = "Neon launcher for Vladik Visuals Minecraft mod"
 edition = "2021"
 
