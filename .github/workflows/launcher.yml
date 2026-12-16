@@ -116,21 +116,23 @@ jobs:
         run: |
           VERSION=${GITHUB_REF_NAME#launcher-v}
           # Prefer NSIS installer (*-setup.exe) for Tauri updater on Windows, fallback to MSI
-          INSTALLER_FILE=$(find release-assets -name "*-setup.exe" -type f | head -1 | xargs -r basename)
-          if [ -z "$INSTALLER_FILE" ]; then
-            INSTALLER_FILE=$(find release-assets -name "*.msi" -type f | head -1 | xargs -r basename)
+          INSTALLER_PATH=$(find release-assets -name "*-setup.exe" -type f | head -1)
+          if [ -z "$INSTALLER_PATH" ]; then
+            INSTALLER_PATH=$(find release-assets -name "*.msi" -type f | head -1)
           fi
-          if [ -z "$INSTALLER_FILE" ]; then
+          if [ -z "$INSTALLER_PATH" ]; then
             echo "ERROR: No installer file (*-setup.exe or *.msi) found in release-assets"
             ls -la release-assets/
             exit 1
           fi
+          INSTALLER_FILE=${INSTALLER_PATH##*/}
           echo "Found installer: $INSTALLER_FILE"
 
           # Find corresponding .sig file for signature
-          SIG_FILE=$(find release-assets -name "${INSTALLER_FILE}.sig" -type f | head -1 | xargs -r basename)
+          SIG_PATH=$(find release-assets -name "${INSTALLER_FILE}.sig" -type f | head -1)
           SIGNATURE=""
-          if [ -n "$SIG_FILE" ]; then
+          if [ -n "$SIG_PATH" ]; then
+            SIG_FILE=${SIG_PATH##*/}
             SIGNATURE=$(cat "release-assets/$SIG_FILE" | tr -d '\n\r')
             echo "Found signature file: $SIG_FILE"
           else
