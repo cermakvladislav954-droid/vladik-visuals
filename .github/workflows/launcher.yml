@@ -146,7 +146,7 @@ jobs:
             "notes": "See GitHub release page for changelog",
             "pub_date": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
             "platforms": {
-              "windows-x64": {
+              "windows-x86_64": {
                 "signature": "$SIGNATURE",
                 "url": "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/$INSTALLER_FILE"
               }
