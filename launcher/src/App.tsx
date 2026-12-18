@@ -116,48 +116,21 @@ function App() {
           </div>
 
           <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={openGitHub}
-              className="gap-2"
-            >
-              <Github className="w-4 h-4" />
-              GitHub
+            <Button variant="ghost" size="sm" onClick={openGitHub} className="gap-2">
+              <Github className="w-4 h-4" /> GitHub
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={openDiscord}
-              className="gap-2"
-            >
-              <ExternalLink className="w-4 h-4" />
-              Discord
+            <Button variant="ghost" size="sm" onClick={openDiscord} className="gap-2">
+              <ExternalLink className="w-4 h-4" /> Discord
             </Button>
 
-            {/* Update button */}
             {updateInfo.available && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleInstallUpdate}
-                loading={installingUpdate}
-                className="gap-2"
-              >
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Оновити до {updateInfo.version}
+              <Button variant="primary" size="sm" onClick={handleInstallUpdate} loading={installingUpdate} className="gap-2">
+                <Loader2 className="w-4 h-4 animate-spin" /> Оновити до {updateInfo.version}
               </Button>
             )}
 
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={checkForUpdates}
-              loading={checkingUpdate}
-              className="gap-2"
-            >
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Перевірити
+            <Button variant="ghost" size="sm" onClick={checkForUpdates} loading={checkingUpdate} className="gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" /> Перевірити
             </Button>
           </div>
         </div>
@@ -168,16 +141,13 @@ function App() {
         <Tabs defaultValue="accounts" className="w-full">
           <TabList className="neon-card p-1 gap-1 mb-6">
             <TabTrigger value="accounts" className="tab-btn">
-              <User className="w-4 h-4 mr-2" />
-              Акаунти
+              <User className="w-4 h-4 mr-2" /> Акаунти
             </TabTrigger>
             <TabTrigger value="launch" className="tab-btn">
-              <Sparkles className="w-4 h-4 mr-2" />
-              Запуск
+              <Sparkles className="w-4 h-4 mr-2" /> Запуск
             </TabTrigger>
             <TabTrigger value="settings" className="tab-btn">
-              <SettingsIcon className="w-4 h-4 mr-2" />
-              Налаштування
+              <SettingsIcon className="w-4 h-4 mr-2" /> Налаштування
             </TabTrigger>
           </TabList>
 

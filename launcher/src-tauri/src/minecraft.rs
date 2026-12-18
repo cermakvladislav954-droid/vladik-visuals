@@ -3,6 +3,8 @@ use std::process::{Command, Stdio};
 use std::fs;
 use serde::{Deserialize, Serialize};
 use crate::config::LauncherConfig;
+use tauri::AppHandle;
+use reqwest;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct MinecraftEnvironment {
@@ -27,8 +29,12 @@ impl MinecraftEnvironment {
 
         let (mod_installed, mod_version) = Self::check_mod(&mc_dir).await;
 
+        // Fix: config.memory is in MB, convert to bytes for consistency
         let available_memory = Self::get_available_memory();
-        let recommended_memory = config.memory.min(available_memory.saturating_sub(1024)).max(2048);
+        let config_memory_bytes = config.memory * 1024 * 1024; // MB -> bytes
+        let recommended_memory = config_memory_bytes
+            .min(available_memory.saturating_sub(1024 * 1024 * 1024)) // leave 1GB for system
+            .max(2048 * 1024 * 1024); // min 2GB
 
         Self {
             java_path: java_path.map(|p| p.to_string_lossy().to_string()),
@@ -74,7 +80,30 @@ impl MinecraftEnvironment {
         }
         (false, None)
     }
+}
 
+/// Download Vladik Visuals mod from GitHub releases
+pub async fn download_mod(_app: &AppHandle, mc_dir: &Path) -> Result<String, String> {
+    let mods_dir = mc_dir.join("mods");
+    fs::create_dir_all(&mods_dir).map_err(|e| e.to_string())?;
+
+    // For now, we'll use a known release URL pattern
+    // In production, you'd parse the update assets for the mod jar
+    let mod_url = "https://github.com/cermakvladislav954-droid/vladik-visuals/releases/latest/download/vladik-visuals.jar";
+
+    let response = reqwest::get(mod_url).await.map_err(|e| format!("Failed to download mod: {}", e))?;
+    if !response.status().is_success() {
+        return Err(format!("Mod not found at release URL: {}", response.status()));
+    }
+
+    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+    let mod_path = mods_dir.join("vladik-visuals.jar");
+    fs::write(&mod_path, bytes).map_err(|e| e.to_string())?;
+
+    Ok(mod_path.to_string_lossy().to_string())
+}
+
+impl MinecraftEnvironment {
     fn get_available_memory() -> u64 {
         // Simplified - in reality would use sysinfo crate
         // For now return a reasonable default

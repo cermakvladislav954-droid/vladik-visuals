@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
-import { Play, Loader2, CheckCircle, AlertTriangle, Cpu, MemoryStick, HardDrive } from 'lucide-react';
+import { Play, Loader2, CheckCircle, AlertTriangle, Cpu, MemoryStick, HardDrive, Download, RefreshCw } from 'lucide-react';
 
 interface MinecraftInfo {
   javaPath: string | null;
@@ -18,6 +18,7 @@ export function LaunchButton() {
   const [info, setInfo] = useState<MinecraftInfo | null>(null);
   const [launching, setLaunching] = useState(false);
   const [progress, setProgress] = useState<string>('');
+  const [downloadingMod, setDownloadingMod] = useState(false);
   const { toast } = useToast();
 
   const checkEnvironment = async () => {
@@ -26,6 +27,21 @@ export function LaunchButton() {
       setInfo(data);
     } catch (e) {
       console.error('Environment check failed:', e);
+    }
+  };
+
+  const downloadMod = async () => {
+    setDownloadingMod(true);
+    setProgress('Завантаження мода...');
+    try {
+      await invoke<string>('download_mod');
+      toast({ title: 'Мод завантажено', description: 'Vladik Visuals готовий до гри', variant: 'success' });
+      checkEnvironment(); // Refresh status
+    } catch (e) {
+      toast({ title: 'Помилка завантаження', description: String(e), variant: 'error' });
+    } finally {
+      setDownloadingMod(false);
+      setProgress('');
     }
   };
 
@@ -85,8 +101,8 @@ export function LaunchButton() {
   }
 
   const canLaunch = info.javaPath && info.modInstalled;
-  const memoryGB = (info.availableMemory / 1024 / 1024 / 1024).toFixed(1);
-  const recMemoryGB = (info.recommendedMemory / 1024 / 1024 / 1024).toFixed(1);
+  const memoryGB = info.availableMemory > 0 ? (info.availableMemory / 1024 / 1024 / 1024).toFixed(1) : '?';
+  const recMemoryGB = info.recommendedMemory > 0 ? (info.recommendedMemory / 1024 / 1024 / 1024).toFixed(1) : '?';
 
   return (
     <div className="space-y-6">
@@ -154,7 +170,14 @@ export function LaunchButton() {
             <Button variant="ghost" size="sm" onClick={openModsFolder}>
               Відкрити mods/
             </Button>
+            {!info.modInstalled && (
+              <Button variant="primary" size="sm" onClick={downloadMod} loading={downloadingMod} className="gap-2">
+                <Download className="w-4 h-4" />
+                Завантажити мод
+              </Button>
+            )}
             <Button variant="ghost" size="sm" onClick={checkEnvironment}>
+              <RefreshCw className="w-4 h-4" />
               Перевірити знову
             </Button>
           </div>

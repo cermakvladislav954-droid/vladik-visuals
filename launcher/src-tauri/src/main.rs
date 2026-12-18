@@ -100,6 +100,7 @@ fn main() {
             launch_vanilla,
             open_minecraft_dir,
             open_mods_folder,
+            download_mod,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -347,4 +348,13 @@ async fn open_mods_folder(state: State<'_, AppState>) -> Result<(), String> {
         .spawn()
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[tauri::command]
+async fn download_mod(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<String, String> {
+    let mc_dir = {
+        let config = state.config.lock().map_err(|e| e.to_string())?;
+        config.get_minecraft_dir()
+    };
+    minecraft::download_mod(&app, &mc_dir).await
 }

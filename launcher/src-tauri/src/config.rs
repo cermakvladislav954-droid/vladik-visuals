@@ -120,22 +120,49 @@ impl LauncherConfig {
 
     fn find_java() -> Option<PathBuf> {
         // Check common Java locations
-        let candidates = vec![
-            // Windows
+        let mut candidates = vec![
+            // Windows - JAVA_HOME
             std::env::var("JAVA_HOME").ok().map(|p| PathBuf::from(p).join("bin").join("java.exe")),
+            // Windows - PATH
             std::env::var("PATH").ok().and_then(|p| {
                 std::env::split_paths(&p).find_map(|dir| {
                     let java = dir.join("java.exe");
                     if java.exists() { Some(java) } else { None }
                 })
             }),
-            // Check Program Files
+            // Windows - Common install locations
             dirs::data_dir().map(|d| d.join("Java").join("jdk-17").join("bin").join("java.exe")),
             dirs::data_dir().map(|d| d.join("Java").join("jdk-21").join("bin").join("java.exe")),
+            dirs::data_dir().map(|d| d.join("Java").join("jre-17").join("bin").join("java.exe")),
+            dirs::data_dir().map(|d| d.join("Java").join("jre-21").join("bin").join("java.exe")),
+            // Windows - Program Files
+            std::env::var("ProgramFiles").ok().map(|p| PathBuf::from(p).join("Java").join("jdk-17").join("bin").join("java.exe")),
+            std::env::var("ProgramFiles").ok().map(|p| PathBuf::from(p).join("Java").join("jdk-21").join("bin").join("java.exe")),
+            std::env::var("ProgramFiles(x86)").ok().map(|p| PathBuf::from(p).join("Java").join("jdk-17").join("bin").join("java.exe")),
             // Linux/Mac
             Some(PathBuf::from("/usr/bin/java")),
             Some(PathBuf::from("/usr/lib/jvm/default-java/bin/java")),
+            Some(PathBuf::from("/usr/lib/jvm/java-17-openjdk/bin/java")),
+            Some(PathBuf::from("/usr/lib/jvm/java-21-openjdk/bin/java")),
         ];
+
+        // Also check for any jdk/jre in common Windows locations
+        if let Ok(program_files) = std::env::var("ProgramFiles") {
+            let java_dir = PathBuf::from(program_files).join("Java");
+            if java_dir.exists() {
+                if let Ok(entries) = fs::read_dir(&java_dir) {
+                    for entry in entries.flatten() {
+                        let path = entry.path();
+                        if path.is_dir() {
+                            let java_exe = path.join("bin").join("java.exe");
+                            if java_exe.exists() {
+                                candidates.push(Some(java_exe));
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         candidates.into_iter().flatten().find(|p| p.exists())
     }
