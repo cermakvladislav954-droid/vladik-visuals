@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
@@ -9,7 +10,10 @@ import {
   Shield,
   Palette,
   Save,
-  Loader2
+  Loader2,
+  Download,
+  CheckCircle,
+  ArrowRight
 } from 'lucide-react';
 
 function ToggleSetting({ label, description, value, onChange }: {
@@ -68,10 +72,24 @@ export function Settings() {
   });
   const [saving, setSaving] = useState(false);
   const [testingJava, setTestingJava] = useState(false);
+  const [javaInfo, setJavaInfo] = useState<{ path: string; version: string; is_bundled: boolean } | null>(null);
+  const [installingJava, setInstallingJava] = useState(false);
+  const [javaProgress, setJavaProgress] = useState(0);
   const { toast } = useToast();
 
   useEffect(() => {
     loadSettings();
+    loadJavaInfo();
+
+    // Listen for Java install progress
+    let unlisten: () => void;
+    listen('java-install-progress', (event) => {
+      setJavaProgress(event.payload as number);
+    }).then(fn => { unlisten = fn; });
+
+    return () => {
+      if (unlisten) unlisten();
+    };
   }, []);
 
   const loadSettings = async () => {
@@ -80,6 +98,38 @@ export function Settings() {
       setSettings(data);
     } catch (e) {
       console.error('Failed to load settings:', e);
+    }
+  };
+
+  const loadJavaInfo = async () => {
+    try {
+      const info = await invoke<{ path: string; version: string; is_bundled: boolean } | null>('get_java_info');
+      setJavaInfo(info);
+    } catch (e) {
+      console.error('Failed to get Java info:', e);
+    }
+  };
+
+  const handleInstallJava = async () => {
+    setInstallingJava(true);
+    setJavaProgress(0);
+    try {
+      const info = await invoke<{ path: string; version: string; is_bundled: boolean }>('install_java_command');
+      setJavaInfo(info);
+      toast({
+        title: 'Java встановлено',
+        description: `Temurin JRE 21 готова до використання`,
+        variant: 'success',
+      });
+    } catch (e) {
+      toast({
+        title: 'Помилка встановлення Java',
+        description: String(e),
+        variant: 'error',
+      });
+    } finally {
+      setInstallingJava(false);
+      setJavaProgress(0);
     }
   };
 
@@ -143,11 +193,50 @@ export function Settings() {
       id: 'java',
       title: 'Java Runtime',
       icon: Cpu,
-      description: 'Шлях до Java 17+ для запуску Minecraft',
+      description: 'Java 21 для запуску Minecraft 1.21.11 (мод вимагає Java 21)',
       render: () => (
         <div className="space-y-4">
+          {/* Current Java status */}
+          <div className="neon-card p-4 border-neon-primary/30">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-neon-primary/10 border border-neon-primary/20 flex items-center justify-center">
+                  <Cpu className="w-5 h-5 text-neon-primary" />
+                </div>
+                <div>
+                  <p className="font-semibold text-neon-text">Статус Java</p>
+                  <p className="text-sm text-neon-muted">
+                    {settings.javaPath
+                      ? `Вказана вручну: ${settings.javaPath}`
+                      : 'Авто-визначення (системна або вбудована)'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {javaInfo && (
+                  <>
+                    <span className="px-3 py-1 rounded-full text-xs font-mono bg-neon-primary/10 text-neon-primary border border-neon-primary/20 flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full bg-neon-primary" />
+                      {javaInfo.version}
+                      {javaInfo.is_bundled && <span className="ml-1">(bundled)</span>}
+                    </span>
+                    {javaInfo.is_bundled && (
+                      <span className="text-xs text-neon-muted">Вбудована Temurin JRE 21</span>
+                    )}
+                  </>
+                )}
+                {!javaInfo && settings.javaPath === '' && (
+                  <span className="px-3 py-1 rounded-full text-xs font-mono bg-neon-secondary/10 text-neon-secondary border border-neon-secondary/20">
+                    Java не знайдена
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Manual Java path */}
           <Input
-            label="Шлях до java.exe"
+            label="Шлях до java.exe (опціонально)"
             value={settings.javaPath}
             onChange={e => setSettings(prev => ({ ...prev, javaPath: e.target.value }))}
             placeholder="Авто-визначення або вкажіть вручну"
@@ -163,8 +252,52 @@ export function Settings() {
               Перевірити
             </Button>
           </div>
+
+          {/* Auto-install Java 21 */}
+          <div className="neon-card p-4 border-neon-accent/30">
+            <div className="flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-neon-accent/10 border border-neon-accent/20 flex items-center justify-center flex-shrink-0">
+                <Download className="w-5 h-5 text-neon-accent" />
+              </div>
+              <div className="flex-1">
+                <p className="font-semibold text-neon-text">Автоматичне встановлення Java 21</p>
+                <p className="text-sm text-neon-muted mt-1">
+                  Якщо у системі немає Java 21+, лаунчер може завантажити та встановити Temurin JRE 21 від Adoptium.
+                  Це рекомендований варіант для гри з модом Vladik Visuals.
+                </p>
+                <div className="flex gap-3 mt-4">
+                  <Button
+                    variant="primary"
+                    onClick={handleInstallJava}
+                    loading={installingJava}
+                    disabled={javaInfo?.is_bundled}
+                    className="gap-2"
+                  >
+                    <Download className="w-4 h-4" />
+                    {installingJava
+                      ? `Завантаження... ${javaProgress}%`
+                      : javaInfo?.is_bundled
+                        ? 'Вже встановлено'
+                        : 'Завантажити та встановити Java 21'}
+                  </Button>
+                  {installingJava && javaProgress > 0 && (
+                    <div className="flex-1 max-w-xs">
+                      <div className="h-2 bg-neon-bg rounded-full overflow-hidden mt-2">
+                        <div
+                          className="h-full bg-neon-accent rounded-full transition-all duration-300"
+                          style={{ width: `${javaProgress}%` }}
+                        />
+                      </div>
+                      <p className="text-xs text-neon-muted mt-1 text-right font-mono">{javaProgress}%</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
           <p className="text-xs text-neon-muted">
-            Потрібна Java 17 або новіша. Лаунчер спробує знайти її автоматично.
+            Потрібна Java 21 або новіша. Лаунчер спробує знайти її автоматично.
           </p>
         </div>
       ),

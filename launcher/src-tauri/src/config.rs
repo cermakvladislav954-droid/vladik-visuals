@@ -118,6 +118,17 @@ impl LauncherConfig {
         }
     }
 
+    pub fn set_java_path(&mut self, path: String) {
+        self.java_path = path;
+    }
+
+    pub fn get_bundled_java_dir() -> PathBuf {
+        dirs::data_dir()
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join("vladik-visuals-launcher")
+            .join("java")
+    }
+
     fn find_java() -> Option<PathBuf> {
         // Check common Java locations
         let mut candidates = vec![

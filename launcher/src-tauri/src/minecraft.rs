@@ -3,8 +3,10 @@ use std::process::{Command, Stdio};
 use std::fs;
 use serde::{Deserialize, Serialize};
 use crate::config::LauncherConfig;
+use crate::java::{JavaInfo, ensure_java};
 use tauri::AppHandle;
 use reqwest;
+use sysinfo::System;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct MinecraftEnvironment {
@@ -20,16 +22,18 @@ pub struct MinecraftEnvironment {
 impl MinecraftEnvironment {
     pub async fn detect(config: &LauncherConfig) -> Self {
         let mc_dir = config.get_minecraft_dir();
-        let java_path = config.get_java_path();
-        let java_version = if let Some(ref p) = java_path {
-            Self::get_java_version(p).await
+
+        // Use the new Java management system
+        let java_info = crate::java::get_best_java().await;
+        let (java_path, java_version) = if let Some(info) = java_info {
+            (Some(info.path), Some(info.version))
         } else {
-            None
+            (None, None)
         };
 
         let (mod_installed, mod_version) = Self::check_mod(&mc_dir).await;
 
-        // Fix: config.memory is in MB, convert to bytes for consistency
+        // Get real available memory using sysinfo
         let available_memory = Self::get_available_memory();
         let config_memory_bytes = config.memory * 1024 * 1024; // MB -> bytes
         let recommended_memory = config_memory_bytes
@@ -37,7 +41,7 @@ impl MinecraftEnvironment {
             .max(2048 * 1024 * 1024); // min 2GB
 
         Self {
-            java_path: java_path.map(|p| p.to_string_lossy().to_string()),
+            java_path,
             java_version,
             minecraft_dir: mc_dir.to_string_lossy().to_string(),
             mod_installed,
@@ -82,39 +86,91 @@ impl MinecraftEnvironment {
     }
 }
 
-/// Download Vladik Visuals mod from GitHub releases
-pub async fn download_mod(_app: &AppHandle, mc_dir: &Path) -> Result<String, String> {
+/// Download Vladik Visuals mod from GitHub releases (mod releases, not launcher releases)
+pub async fn download_mod(app: &AppHandle, mc_dir: &Path) -> Result<String, String> {
     let mods_dir = mc_dir.join("mods");
     fs::create_dir_all(&mods_dir).map_err(|e| e.to_string())?;
 
-    // For now, we'll use a known release URL pattern
-    // In production, you'd parse the update assets for the mod jar
-    let mod_url = "https://github.com/cermakvladislav954-droid/vladik-visuals/releases/latest/download/vladik-visuals.jar";
+    // Fetch all releases from GitHub API and find the latest mod release
+    let client = reqwest::Client::new();
+    let releases_url = "https://api.github.com/repos/cermakvladislav954-droid/vladik-visuals/releases";
 
-    let response = reqwest::get(mod_url).await.map_err(|e| format!("Failed to download mod: {}", e))?;
+    let response = client
+        .get(releases_url)
+        .header("User-Agent", "VladikVisualsLauncher")
+        .send()
+        .await
+        .map_err(|e| format!("Failed to fetch releases: {}", e))?;
+
     if !response.status().is_success() {
-        return Err(format!("Mod not found at release URL: {}", response.status()));
+        return Err(format!("GitHub API error: {}", response.status()));
     }
 
-    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+    #[derive(Deserialize)]
+    struct ReleaseAsset {
+        name: String,
+        browser_download_url: String,
+    }
+
+    #[derive(Deserialize)]
+    struct Release {
+        tag_name: String,
+        assets: Vec<ReleaseAsset>,
+        prerelease: bool,
+        draft: bool,
+    }
+
+    let releases: Vec<Release> = response.json().await.map_err(|e| e.to_string())?;
+
+    // Find the latest mod release (tag starts with "mod-v" and not prerelease/draft)
+    let mod_release = releases.iter()
+        .filter(|r| r.tag_name.starts_with("mod-v") && !r.prerelease && !r.draft)
+        .max_by_key(|r| r.tag_name.clone());
+
+    let release = mod_release.ok_or("No mod release found. Create a mod release first.")?;
+
+    // Find the jar asset
+    let jar_asset = release.assets.iter()
+        .find(|a| a.name.ends_with(".jar"))
+        .ok_or("No .jar asset found in mod release")?;
+
+    // Download the jar
+    let jar_response = client
+        .get(&jar_asset.browser_download_url)
+        .header("User-Agent", "VladikVisualsLauncher")
+        .send()
+        .await
+        .map_err(|e| format!("Failed to download mod: {}", e))?;
+
+    if !jar_response.status().is_success() {
+        return Err(format!("Mod download failed: {}", jar_response.status()));
+    }
+
+    let bytes = jar_response.bytes().await.map_err(|e| e.to_string())?;
     let mod_path = mods_dir.join("vladik-visuals.jar");
     fs::write(&mod_path, bytes).map_err(|e| e.to_string())?;
+
+    // Emit progress event
+    let _ = app.emit("mod-download-complete", &release.tag_name);
 
     Ok(mod_path.to_string_lossy().to_string())
 }
 
 impl MinecraftEnvironment {
     fn get_available_memory() -> u64 {
-        // Simplified - in reality would use sysinfo crate
-        // For now return a reasonable default
-        8192 * 1024 * 1024 // 8GB in bytes
+        let mut sys = System::new_all();
+        sys.refresh_memory();
+        sys.total_memory() * 1024 // sysinfo returns KB, convert to bytes
     }
 }
 
 pub async fn launch(config: &LauncherConfig, memory_mb: u64, username: Option<&str>) -> Result<(), String> {
     let mc_dir = config.get_minecraft_dir();
-    let java_path = config.get_java_path()
-        .ok_or("Java не знайдена. Вкажіть шлях в налаштуваннях.")?;
+
+    // Use the new Java management system
+    let java_info = crate::java::get_best_java().await
+        .ok_or("Java не знайдена. Встановіть Java 21+ або використовуйте авто-завантаження в налаштуваннях.")?;
+    let java_path = PathBuf::from(&java_info.path);
 
     // Check if minecraft directory exists
     if !mc_dir.exists() {
@@ -182,8 +238,10 @@ pub async fn launch(config: &LauncherConfig, memory_mb: u64, username: Option<&s
 
 pub async fn launch_vanilla(config: &LauncherConfig) -> Result<(), String> {
     let mc_dir = config.get_minecraft_dir();
-    let java_path = config.get_java_path()
+
+    let java_info = crate::java::get_best_java().await
         .ok_or("Java не знайдена")?;
+    let java_path = PathBuf::from(&java_info.path);
 
     // Vanilla launch is simpler - just use the vanilla launcher profile
     // This is a placeholder - real implementation would use the version manifest

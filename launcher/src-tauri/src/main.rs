@@ -9,16 +9,19 @@ use serde::{Deserialize, Serialize};
 
 mod alt_manager;
 mod config;
+mod java;
 mod minecraft;
 mod system;
 
 use alt_manager::AltManager;
 use config::LauncherConfig;
+use java::{JavaInfo, ensure_java};
 use minecraft::MinecraftEnvironment;
 
 struct AppState {
     config: Mutex<LauncherConfig>,
     alt_manager: Mutex<AltManager>,
+    java_info: Mutex<Option<JavaInfo>>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -42,13 +45,21 @@ fn main() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_http::init())
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let config = LauncherConfig::load().unwrap_or_default();
             let alt_manager = AltManager::new(config.vladik_visuals_config_dir.clone());
 
+            // Initialize Java info
+            let java_info = tauri::async_runtime::block_on(async {
+                java::get_best_java().await
+            });
+
             app.manage(AppState {
                 config: Mutex::new(config),
                 alt_manager: Mutex::new(alt_manager),
+                java_info: Mutex::new(java_info),
             });
 
             // Show window after setup
@@ -93,6 +104,10 @@ fn main() {
             select_minecraft_dir,
             test_java_version,
             clear_cache,
+
+            // Java management
+            get_java_info,
+            install_java_command,
 
             // Minecraft
             check_minecraft_environment,
@@ -357,4 +372,31 @@ async fn download_mod(app: tauri::AppHandle, state: State<'_, AppState>) -> Resu
         config.get_minecraft_dir()
     };
     minecraft::download_mod(&app, &mc_dir).await
+}
+
+#[tauri::command]
+async fn get_java_info(state: State<'_, AppState>) -> Result<Option<JavaInfo>, String> {
+    let java_info = state.java_info.lock().map_err(|e| e.to_string())?;
+    Ok(java_info.clone())
+}
+
+#[tauri::command]
+async fn install_java_command(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<JavaInfo, String> {
+    let (tx, mut rx) = tokio::sync::mpsc::channel(100);
+
+    // Emit progress events
+    let app_clone = app.clone();
+    tokio::spawn(async move {
+        while let Some(progress) = rx.recv().await {
+            let _ = app_clone.emit("java-install-progress", progress);
+        }
+    });
+
+    let java_info = ensure_java(&app, tx).await?;
+
+    // Update the stored java info
+    let mut stored = state.java_info.lock().map_err(|e| e.to_string())?;
+    *stored = Some(java_info.clone());
+
+    Ok(java_info)
 }

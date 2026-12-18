@@ -1,5 +1,6 @@
 pub mod alt_manager;
 pub mod config;
+pub mod java;
 pub mod minecraft;
 pub mod system;
 
