@@ -132,4 +132,12 @@
   .glass {
     @apply bg-white/5 backdrop-blur-2xl border border-white/10;
   }
+
+  .app-drag-region {
+    -webkit-app-region: drag;
+  }
+
+  .app-no-drag {
+    -webkit-app-region: no-drag;
+  }
 }

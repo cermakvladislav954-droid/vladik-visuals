@@ -11,9 +11,7 @@ import {
   Palette,
   Save,
   Loader2,
-  Download,
-  CheckCircle,
-  ArrowRight
+  Download
 } from 'lucide-react';
 
 function ToggleSetting({ label, description, value, onChange }: {
