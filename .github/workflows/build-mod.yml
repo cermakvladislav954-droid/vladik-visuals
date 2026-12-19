@@ -36,8 +36,23 @@ jobs:
       - name: Make gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Debug - Test network and print config
+        run: |
+          echo "=== Testing network access to Fabric Maven ==="
+          curl -I https://maven.fabricmc.net/ || true
+          echo "=== Testing network access to Gradle Plugin Portal ==="
+          curl -I https://plugins.gradle.org/ || true
+          echo "=== Gradle version ==="
+          ./gradlew --version
+          echo "=== Settings.gradle ==="
+          cat settings.gradle
+          echo "=== Build.gradle ==="
+          cat build.gradle
+          echo "=== Gradle properties ==="
+          cat gradle.properties
+
       - name: Build mod
-        run: ./gradlew build --no-daemon --stacktrace
+        run: ./gradlew build --no-daemon --stacktrace --info 2>&1 | tail -100
 
       - name: Get version from gradle.properties
         id: props
