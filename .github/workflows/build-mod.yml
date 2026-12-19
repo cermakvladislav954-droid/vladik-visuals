@@ -65,11 +65,9 @@ jobs:
         run: |
           echo "=== Current directory ==="
           pwd
-          echo "=== Looking for mod jar ==="
-          find . -name "*.jar" -type f 2>/dev/null | head -20
           echo "=== build/libs contents ==="
-          ls -la build/libs/ || echo "build/libs not found"
-          JAR=$(find build/libs -name "*.jar" -not -name "*-sources.jar" -not -name "*-dev.jar" 2>/dev/null | head -1)
+          ls -la build/libs/
+          JAR=$(ls build/libs/vladik-visuals-*.jar 2>/dev/null | grep -v sources | grep -v dev | head -1)
           if [ -z "$JAR" ]; then
             echo "ERROR: No mod jar found in build/libs/"
             exit 1
