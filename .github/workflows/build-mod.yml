@@ -63,7 +63,9 @@ jobs:
       - name: Find mod jar
         id: jar
         run: |
+          ls -la build/libs/
           JAR=$(find build/libs -name "*.jar" -not -name "*-sources.jar" -not -name "*-dev.jar" | head -1)
+          echo "Found JAR: $JAR"
           echo "jar_path=$JAR" >> $GITHUB_OUTPUT
           echo "jar_name=$(basename $JAR)" >> $GITHUB_OUTPUT
 
