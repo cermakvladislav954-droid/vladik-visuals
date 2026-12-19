@@ -36,21 +36,8 @@ jobs:
       - name: Make gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Debug Gradle and plugin resolution
-        run: |
-          echo "=== Gradle version ==="
-          ./gradlew --version
-          echo "=== Settings.gradle content ==="
-          cat settings.gradle
-          echo "=== Build.gradle content ==="
-          cat build.gradle
-          echo "=== Gradle properties ==="
-          cat gradle.properties
-          echo "=== Plugin management repos ==="
-          ./gradlew help --scan 2>&1 | head -50 || true
-
       - name: Build mod
-        run: ./gradlew build --no-daemon --stacktrace --info
+        run: ./gradlew build --no-daemon --stacktrace
 
       - name: Get version from gradle.properties
         id: props
