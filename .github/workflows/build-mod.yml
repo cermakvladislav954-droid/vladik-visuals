@@ -71,14 +71,10 @@ jobs:
           ls -la build/ 2>/dev/null || echo "build not found"
           echo "=== build/libs ==="
           ls -la build/libs/ 2>/dev/null || echo "build/libs not found"
-          # Use gradle to tell us the jar location
-          JAR=$(./gradlew --no-daemon -q :jar --dry-run 2>&1 | grep -o 'build/libs/vladik-visuals-[^[:space:]]*\.jar' | head -1)
+          # Use find to locate the main mod jar (not sources, not dev)
+          JAR=$(find build/libs -maxdepth 1 -name "vladik-visuals-*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" -type f 2>/dev/null | head -1)
           if [ -z "$JAR" ]; then
-            echo "Trying alternative..."
-            JAR=$(ls build/libs/vladik-visuals-*.jar 2>/dev/null | grep -v sources | grep -v dev | head -1)
-          fi
-          if [ -z "$JAR" ]; then
-            echo "ERROR: No mod jar found"
+            echo "ERROR: No mod jar found in build/libs/"
             exit 1
           fi
           echo "Found JAR: $JAR"
