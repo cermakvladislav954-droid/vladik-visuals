@@ -62,6 +62,8 @@ jobs:
           ls -la build/libs/ 2>/dev/null || echo "build/libs not found"
           echo "=== All jar files in build ==="
           find build -name "*.jar" -type f 2>/dev/null | head -30
+          echo "=== Gradle version from properties ==="
+          cat gradle.properties | grep version
 
       - name: Get version from gradle.properties
         id: props
