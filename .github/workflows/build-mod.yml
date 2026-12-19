@@ -54,6 +54,15 @@ jobs:
       - name: Build mod
         run: ./gradlew build --no-daemon --stacktrace --info 2>&1 | tail -100
 
+      - name: Debug - List build outputs
+        run: |
+          echo "=== build directory ==="
+          ls -la build/ 2>/dev/null || echo "build not found"
+          echo "=== build/libs ==="
+          ls -la build/libs/ 2>/dev/null || echo "build/libs not found"
+          echo "=== All jar files in build ==="
+          find build -name "*.jar" -type f 2>/dev/null | head -30
+
       - name: Get version from gradle.properties
         id: props
         run: |
